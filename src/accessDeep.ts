@@ -1,115 +1,71 @@
-import { isMap, isArray, isPlainObject, isSet } from './is.js';
-import { includes } from './util.js';
+import { isArray, isMap, isPlainObject, isSet } from './is.js';
 
-const getNthKey = (value: Map<any, any> | Set<any>, n: number): any => {
-  if (n > value.size) throw new Error('index out of bounds');
-  const keys = value.keys();
-  while (n > 0) {
-    keys.next();
-    n--;
+type Path = (string | number)[];
+
+const nthKey = (collection: Map<any, any> | Set<any>, n: number): any => {
+  if (n > collection.size) throw new Error('index out of bounds');
+  for (const key of collection.keys()) {
+    if (!(n-- > 0)) return key;
   }
-
-  return keys.next().value;
+  return undefined;
 };
 
-function validatePath(path: (string | number)[]) {
-  let suspicious = false;
-  for (let i = 0; i < path.length; i++) {
-    const key = path[i];
-    if (key === '__proto__' || key === 'prototype' || key === 'constructor') {
-      suspicious = true;
-      break;
+// A Map takes two path segments: the row, then 0 for its key or anything else for its value.
+const entryPart = (map: Map<any, any>, row: number, part: string | number) => {
+  const key = nthKey(map, row);
+  return +part === 0 ? key : map.get(key);
+};
+
+// In the order they are reported when a path holds more than one.
+const forbidden = ['__proto__', 'prototype', 'constructor'];
+
+function validatePath(path: Path) {
+  for (const key of forbidden) {
+    if (path.includes(key)) {
+      throw new Error(key + ' is not allowed as a property');
     }
-  }
-
-  if (!suspicious) {
-    return;
-  }
-
-  if (includes(path, '__proto__')) {
-    throw new Error('__proto__ is not allowed as a property');
-  }
-  if (includes(path, 'prototype')) {
-    throw new Error('prototype is not allowed as a property');
-  }
-  if (includes(path, 'constructor')) {
-    throw new Error('constructor is not allowed as a property');
   }
 }
 
-export const getDeep = (object: object, path: (string | number)[]): object => {
+export const getDeep = (object: any, path: Path): any => {
   validatePath(path);
 
   for (let i = 0; i < path.length; i++) {
     const key = path[i];
-    if (isSet(object)) {
-      object = getNthKey(object, +key);
-    } else if (isMap(object)) {
-      const row = +key;
-      const type = +path[++i] === 0 ? 'key' : 'value';
-
-      const keyOfRow = getNthKey(object, row);
-      switch (type) {
-        case 'key':
-          object = keyOfRow;
-          break;
-        case 'value':
-          object = object.get(keyOfRow);
-          break;
-      }
-    } else {
-      object = (object as any)[key];
-    }
+    object = isSet(object)
+      ? nthKey(object, +key)
+      : isMap(object)
+      ? entryPart(object, +key, path[++i])
+      : object[key];
   }
 
   return object;
 };
 
-type Path = (string | number)[];
+/**
+ * Follows `path` up to its last key (for a Map its last two): what that key is read from, and the
+ * keys left. A value that is no container keeps its place while the keys below it are skipped.
+ */
+export const holderOf = (holder: any, path: Path): [any, Path] => {
+  validatePath(path);
 
-// Leaves the segments a write needs: the last key, or a Map's row and selector.
-const walk = (parent: any, path: Path): [any, number] => {
+  const last = path.length - 1;
   let i = 0;
-  for (; i < path.length - 1; i++) {
+  for (; i < last; i++) {
     const key = path[i];
-
-    if (isArray(parent)) {
-      const index = +key;
-      parent = parent[index];
-    } else if (isPlainObject(parent)) {
-      parent = parent[key];
-    } else if (isSet(parent)) {
-      const row = +key;
-      parent = getNthKey(parent, row);
-    } else if (isMap(parent)) {
-      const isEnd = i === path.length - 2;
-      if (isEnd) {
-        break;
-      }
-
-      const row = +key;
-      const type = +path[++i] === 0 ? 'key' : 'value';
-
-      const keyOfRow = getNthKey(parent, row);
-      switch (type) {
-        case 'key':
-          parent = keyOfRow;
-          break;
-        case 'value':
-          parent = parent.get(keyOfRow);
-          break;
-      }
+    if (isArray(holder)) {
+      holder = holder[+key];
+    } else if (isPlainObject(holder)) {
+      holder = holder[key];
+    } else if (isSet(holder)) {
+      holder = nthKey(holder, +key);
+    } else if (isMap(holder)) {
+      if (i === last - 1) break;
+      holder = entryPart(holder, +key, path[++i]);
     }
   }
 
-  return [parent, i];
-};
-
-export const walkDeep = (object: any, path: Path): [any, Path] => {
-  validatePath(path);
-
-  const [parent, rest] = walk(object, path);
-  return [parent, path.slice(rest)];
+  return [holder, path.slice(i)];
 };
 
 export const setDeep = (
@@ -117,55 +73,37 @@ export const setDeep = (
   path: Path,
   mapper: (v: any) => any
 ): any => {
-  validatePath(path);
+  const [parent] = holderOf(object, path);
+  const last = path.length - 1;
+  if (last < 0) return mapper(object);
 
-  if (path.length === 0) {
-    return mapper(object);
-  }
-
-  const [parent] = walk(object, path);
-
-  const lastKey = path[path.length - 1];
-
+  const lastKey = path[last];
   if (isArray(parent)) {
     parent[+lastKey] = mapper(parent[+lastKey]);
   } else if (isPlainObject(parent)) {
     parent[lastKey] = mapper(parent[lastKey]);
   }
-
+  // Not else-if: through its prototype chain an array can be a Set or a Map as well.
   if (isSet(parent)) {
-    const index = +lastKey;
-    const oldValue = getNthKey(parent, index);
-    const newValue = mapper(oldValue);
-    if (oldValue !== newValue) {
+    const old = nthKey(parent, +lastKey);
+    const value = mapper(old);
+    if (old !== value) {
       const values = [...parent];
-      values[index] = newValue;
+      values[+lastKey] = value;
       parent.clear();
-      values.forEach(value => parent.add(value));
+      values.forEach(v => parent.add(v));
     }
   }
-
   if (isMap(parent)) {
-    const row = +path[path.length - 2];
-    const keyToRow = getNthKey(parent, row);
-
-    const type = +lastKey === 0 ? 'key' : 'value';
-    switch (type) {
-      case 'key': {
-        const newKey = mapper(keyToRow);
-        if (newKey !== keyToRow) {
-          const entries = [...parent];
-          parent.clear();
-          entries.forEach(([k, v]) =>
-            parent.set(k === keyToRow ? newKey : k, v)
-          );
-        }
-        break;
-      }
-
-      case 'value': {
-        parent.set(keyToRow, mapper(parent.get(keyToRow)));
-        break;
+    const key = nthKey(parent, +path[last - 1]);
+    if (+lastKey !== 0) {
+      parent.set(key, mapper(parent.get(key)));
+    } else {
+      const newKey = mapper(key);
+      if (newKey !== key) {
+        const entries = [...parent];
+        parent.clear();
+        entries.forEach(([k, v]) => parent.set(k === key ? newKey : k, v));
       }
     }
   }

@@ -1,74 +1,42 @@
-export type StringifiedPath = string;
-type Path = string[];
-
 export const escapeKey = (key: string) =>
-  key.indexOf('\\') === -1 && key.indexOf('.') === -1
+  key.indexOf('\\') < 0 && key.indexOf('.') < 0
     ? key
-    : key.replace(/\\/g, '\\\\').replace(/\./g, '\\.');
+    : key.replace(/[\\.]/g, '\\$&');
 
-export const stringifyPath = (path: Path): StringifiedPath =>
-  path
-    .map(String)
-    .map(escapeKey)
-    .join('.');
+export const stringifyPath = (path: string[]) =>
+  path.map(key => escapeKey(String(key))).join('.');
 
-// V8's String.prototype.split is several times slower than this on short keys.
-const splitOnDots = (string: string): string[] => {
+// Legacy (v0) paths only escape dots, so a backslash before anything else is a literal one.
+export const parsePath = (string: string, legacyPaths: boolean) => {
   const result: string[] = [];
-  let start = 0;
-  for (;;) {
-    const dot = string.indexOf('.', start);
-    if (dot === -1) {
-      result.push(start === 0 ? string : string.slice(start));
-      return result;
+  if (typeof string === 'string' && !string.includes('\\')) {
+    // Several times faster in V8 than String#split for the short keys paths have.
+    let start = 0;
+    for (let dot = string.indexOf('.'); dot >= 0; dot = string.indexOf('.', start)) {
+      result.push(string.slice(start, dot));
+      start = dot + 1;
     }
-
-    result.push(string.slice(start, dot));
-    start = dot + 1;
+    result.push(string.slice(start));
+    return result;
   }
-};
-
-export const parsePath = (string: StringifiedPath, legacyPaths: boolean) => {
-  if (typeof string === 'string' && string.indexOf('\\') === -1) {
-    return splitOnDots(string);
-  }
-
-  const result: string[] = [];
 
   let segment = '';
   for (let i = 0; i < string.length; i++) {
-    let char = string.charAt(i);
-
-    if (!legacyPaths && char === '\\') {
-      const escaped = string.charAt(i + 1);
-      if (escaped === '\\') {
-        segment += '\\';
-        i++;
-        continue;
-      } else if (escaped !== '.') {
-        throw Error('invalid path');
-      }
-    }
-
-    const isEscapedDot = char === '\\' && string.charAt(i + 1) === '.';
-    if (isEscapedDot) {
-      segment += '.';
+    const char = string.charAt(i);
+    const next = string.charAt(i + 1);
+    if (char === '\\' && (next === '.' || (next === '\\' && !legacyPaths))) {
+      segment += next;
       i++;
-      continue;
-    }
-
-    const isEndOfSegment = char === '.';
-    if (isEndOfSegment) {
+    } else if (char === '\\' && !legacyPaths) {
+      throw Error('invalid path');
+    } else if (char === '.') {
       result.push(segment);
       segment = '';
-      continue;
+    } else {
+      segment += char;
     }
-
-    segment += char;
   }
-
-  const lastSegment = segment;
-  result.push(lastSegment);
+  result.push(segment);
 
   return result;
 };

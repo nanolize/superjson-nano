@@ -1,85 +1,47 @@
-const pad2 = (n: number) => (n < 10 ? '0' + n : '' + n);
-const pad3 = (n: number) => (n < 10 ? '00' + n : n < 100 ? '0' + n : '' + n);
+const pad = (n: number) => (n < 10 ? '0' : '') + n;
+const pad3 = (n: number) => (n < 100 ? '0' : '') + pad(n);
 
-// Same output as Date#toISOString, which is several times slower in V8.
+// Both functions give what the native ones give for a valid date; the hand-written paths only
+// exist because they are several times faster in V8 for a four-digit year. An invalid date is not
+// handed to the native method, so it gives a string of NaNs instead of a RangeError.
 export function toISOString(date: Date): string {
   const year = date.getUTCFullYear();
-  if (year < 1000 || year > 9999) {
-    return date.toISOString();
-  }
-
-  return (
-    year +
-    '-' +
-    pad2(date.getUTCMonth() + 1) +
-    '-' +
-    pad2(date.getUTCDate()) +
-    'T' +
-    pad2(date.getUTCHours()) +
-    ':' +
-    pad2(date.getUTCMinutes()) +
-    ':' +
-    pad2(date.getUTCSeconds()) +
-    '.' +
-    pad3(date.getUTCMilliseconds()) +
-    'Z'
-  );
+  if (year < 1000 || year > 9999) return date.toISOString();
+  return `${year}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}T${pad(
+    date.getUTCHours()
+  )}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}.${pad3(
+    date.getUTCMilliseconds()
+  )}Z`;
 }
 
-const digits = (s: string, from: number, count: number): number => {
-  let n = 0;
-  for (let i = from; i < from + count; i++) {
-    const d = s.charCodeAt(i) - 48;
-    if (d < 0 || d > 9) {
-      return -1;
-    }
+const ISO = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
 
-    n = n * 10 + d;
-  }
+const twoDigits = (s: string, at: number) =>
+  s.charCodeAt(at) * 10 + s.charCodeAt(at + 1) - 528;
 
-  return n;
-};
-
-// Same result as `new Date(value)`. Only the exact toISOString shape with in-range fields takes the
-// fast path; everything else goes to the native parser.
 export function parseISOString(value: string): Date {
-  if (
-    typeof value === 'string' &&
-    value.length === 24 &&
-    value.charCodeAt(4) === 45 &&
-    value.charCodeAt(7) === 45 &&
-    value.charCodeAt(10) === 84 &&
-    value.charCodeAt(13) === 58 &&
-    value.charCodeAt(16) === 58 &&
-    value.charCodeAt(19) === 46 &&
-    value.charCodeAt(23) === 90
-  ) {
-    const year = digits(value, 0, 4);
-    const month = digits(value, 5, 2);
-    const day = digits(value, 8, 2);
-    const hours = digits(value, 11, 2);
-    const minutes = digits(value, 14, 2);
-    const seconds = digits(value, 17, 2);
-    const ms = digits(value, 20, 3);
+  if (typeof value === 'string' && ISO.test(value)) {
+    const year = twoDigits(value, 0) * 100 + twoDigits(value, 2);
+    const month = twoDigits(value, 5);
+    const day = twoDigits(value, 8);
+    const hours = twoDigits(value, 11);
+    const minutes = twoDigits(value, 14);
+    const seconds = twoDigits(value, 17);
+    const ms = twoDigits(value, 20) * 10 + value.charCodeAt(22) - 48;
     if (
-      year >= 1000 &&
-      month >= 1 &&
-      month <= 12 &&
-      day >= 1 &&
-      hours >= 0 &&
-      hours <= 23 &&
-      minutes >= 0 &&
-      minutes <= 59 &&
-      seconds >= 0 &&
-      seconds <= 59 &&
-      ms >= 0
+      year > 999 &&
+      month > 0 &&
+      month < 13 &&
+      day > 0 &&
+      hours < 24 &&
+      minutes < 60 &&
+      seconds < 60
     ) {
       const date = new Date(
         Date.UTC(year, month - 1, day, hours, minutes, seconds, ms)
       );
-      if (date.getUTCDate() === day) {
-        return date;
-      }
+      // A day past the month's end rolls over; the native parser decides those.
+      if (date.getUTCDate() === day) return date;
     }
   }
 

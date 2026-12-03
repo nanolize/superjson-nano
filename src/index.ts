@@ -1,60 +1,90 @@
 import { Class, JSONValue, SuperJSONResult, SuperJSONValue } from './types.js';
-import { ClassRegistry, RegisterOptions } from './class-registry.js';
-import { Registry } from './registry.js';
 import {
-  CustomTransfomer,
+  ClassRegistry,
+  type CustomTransfomer,
   CustomTransformerRegistry,
-} from './custom-transformer-registry.js';
+  Registry,
+  type RegisterOptions,
+} from './registry.js';
 import {
-  applyReferentialEqualityAnnotations,
-  applyValueAnnotations,
+  applyAnnotations,
   generateReferentialEqualityAnnotations,
-  walkRoot,
+  walker,
 } from './plainer.js';
-import { copy } from './util.js';
+import { isArray } from './is.js';
+
+// Clones arrays and plain objects (enumerable own keys and symbols, never `__proto__`) and keeps
+// every other value by reference, as `copy` of copy-anything 4 does.
+function copy(target: any): any {
+  if (typeof target !== 'object' || target === null) return target;
+
+  // Only a @@toStringTag can make an object report another type than the one it has.
+  const tag =
+    Symbol.toStringTag in target && Object.prototype.toString.call(target);
+  if (tag ? tag === '[object Array]' : isArray(target)) return target.map(copy);
+
+  const prototype = Object.getPrototypeOf(target);
+  if (
+    (tag && tag !== '[object Object]') ||
+    prototype !== Object.prototype ||
+    prototype.constructor !== Object
+  ) {
+    return target;
+  }
+
+  const result: any = {};
+  for (const key of Object.keys(target)) {
+    if (key !== '__proto__') result[key] = copy(target[key]);
+  }
+  for (const symbol of Object.getOwnPropertySymbols(target)) {
+    if (Object.prototype.propertyIsEnumerable.call(target, symbol)) {
+      result[symbol] = copy(target[symbol]);
+    }
+  }
+
+  return result;
+}
+
+const bound = [
+  'serialize',
+  'deserialize',
+  'stringify',
+  'parse',
+  'registerClass',
+  'registerSymbol',
+  'registerCustom',
+  'allowErrorProps',
+] as const;
 
 export default class SuperJSON {
-  /**
-   * If true, SuperJSON will make sure only one instance of referentially equal objects are serialized and the rest are replaced with `null`.
-   */
+  /** With dedupe, only the first of referentially equal objects is serialized; the others become `null`. */
   private readonly dedupe: boolean;
 
-  /**
-   * @param dedupeReferentialEqualities  If true, SuperJSON will make sure only one instance of referentially equal objects are serialized and the rest are replaced with `null`.
-   */
-  constructor({
-    dedupe = false,
-  }: {
-    dedupe?: boolean;
-  } = {}) {
+  constructor({ dedupe = false }: { dedupe?: boolean } = {}) {
     this.dedupe = dedupe;
   }
 
   serialize(object: SuperJSONValue): SuperJSONResult {
-    const output = walkRoot(object, this, this.dedupe);
-    const res: SuperJSONResult = {
-      json: output.transformedValue,
-    };
-
-    if (output.annotations) {
-      res.meta = {
-        ...res.meta,
-        values: output.annotations,
-      };
-    }
-
-    const equalityAnnotations = generateReferentialEqualityAnnotations(
-      output.identities,
+    const identities = new Map<any, string[][]>();
+    const { transformedValue, annotations } = walker(
+      object,
+      identities,
+      this,
       this.dedupe
     );
-    if (equalityAnnotations) {
+    const equalities = generateReferentialEqualityAnnotations(
+      identities,
+      this.dedupe
+    );
+
+    const res: SuperJSONResult = { json: transformedValue };
+    if (annotations || equalities) {
       res.meta = {
-        ...res.meta,
-        referentialEqualities: equalityAnnotations,
+        ...(annotations && { values: annotations }),
+        ...(equalities && { referentialEqualities: equalities }),
+        v: 1,
       };
     }
-
-    if (res.meta) res.meta.v = 1;
 
     return res;
   }
@@ -64,22 +94,9 @@ export default class SuperJSON {
     options?: { inPlace?: boolean }
   ): T {
     const { json, meta } = payload;
+    const result = options?.inPlace ? json : copy(json);
 
-    let result: T = options?.inPlace ? json : (copy(json) as any);
-
-    if (meta?.values) {
-      result = applyValueAnnotations(result, meta.values, meta.v ?? 0, this);
-    }
-
-    if (meta?.referentialEqualities) {
-      result = applyReferentialEqualityAnnotations(
-        result,
-        meta.referentialEqualities,
-        meta.v ?? 0
-      );
-    }
-
-    return result;
+    return meta ? applyAnnotations(result, meta, this) : result;
   }
 
   stringify(object: SuperJSONValue): string {
@@ -105,10 +122,7 @@ export default class SuperJSON {
     transformer: Omit<CustomTransfomer<I, O>, 'name'>,
     name: string
   ) {
-    this.customTransformerRegistry.register({
-      name,
-      ...transformer,
-    });
+    this.customTransformerRegistry.register({ name, ...transformer });
   }
 
   readonly allowedErrorProps: string[] = [];
@@ -117,41 +131,31 @@ export default class SuperJSON {
   }
 
   private static defaultInstance = new SuperJSON();
-  static serialize = SuperJSON.defaultInstance.serialize.bind(
-    SuperJSON.defaultInstance
-  );
-  static deserialize = SuperJSON.defaultInstance.deserialize.bind(
-    SuperJSON.defaultInstance
-  );
-  static stringify = SuperJSON.defaultInstance.stringify.bind(
-    SuperJSON.defaultInstance
-  );
-  static parse = SuperJSON.defaultInstance.parse.bind(
-    SuperJSON.defaultInstance
-  );
-  static registerClass = SuperJSON.defaultInstance.registerClass.bind(
-    SuperJSON.defaultInstance
-  );
-  static registerSymbol = SuperJSON.defaultInstance.registerSymbol.bind(
-    SuperJSON.defaultInstance
-  );
-  static registerCustom = SuperJSON.defaultInstance.registerCustom.bind(
-    SuperJSON.defaultInstance
-  );
-  static allowErrorProps = SuperJSON.defaultInstance.allowErrorProps.bind(
-    SuperJSON.defaultInstance
-  );
+  static serialize: SuperJSON['serialize'];
+  static deserialize: SuperJSON['deserialize'];
+  static stringify: SuperJSON['stringify'];
+  static parse: SuperJSON['parse'];
+  static registerClass: SuperJSON['registerClass'];
+  static registerSymbol: SuperJSON['registerSymbol'];
+  static registerCustom: SuperJSON['registerCustom'];
+  static allowErrorProps: SuperJSON['allowErrorProps'];
 }
 
+const defaultInstance: any = SuperJSON['defaultInstance'];
+for (const name of bound) {
+  SuperJSON[name] = defaultInstance[name].bind(defaultInstance);
+}
+
+// Not `export type`: a per-file transpiler then keeps both names on the module object.
 export { SuperJSON, SuperJSONResult, SuperJSONValue };
 
-export const serialize = SuperJSON.serialize;
-export const deserialize = SuperJSON.deserialize;
-
-export const stringify = SuperJSON.stringify;
-export const parse = SuperJSON.parse;
-
-export const registerClass = SuperJSON.registerClass;
-export const registerCustom = SuperJSON.registerCustom;
-export const registerSymbol = SuperJSON.registerSymbol;
-export const allowErrorProps = SuperJSON.allowErrorProps;
+export const {
+  serialize,
+  deserialize,
+  stringify,
+  parse,
+  registerClass,
+  registerCustom,
+  registerSymbol,
+  allowErrorProps,
+} = SuperJSON;

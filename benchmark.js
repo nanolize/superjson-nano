@@ -1,93 +1,37 @@
-import Benchmark from "benchmark"
-import SuperJSON from "./dist/index.js"
+import Benchmark from 'benchmark';
+import SuperJSON from './dist/index.js';
+
+const stamps = () => ({ createdAt: new Date(), updatedAt: new Date() });
+const nested = () =>
+  Array.from({ length: 10 }, () => ({ ...stamps(), innerNested: stamps() }));
+const user = (id, created, friendIds) => [
+  id,
+  { id, created: new Date(created), friendIds: new Set(friendIds) },
+];
 
 const instances = {
-  'toy example': {
-    a: new Map([
-      [1, NaN],
-      [2, null],
-      [3, 'Hurray'],
-    ]),
-    a: /regexp/g,
-    b: [new Set([1, 2, 3])],
-  },
+  'toy example': { a: /regexp/g, b: [new Set([1, 2, 3])] },
   'user graph': {
     users: new Map([
-      [
-        'abcde',
-        {
-          id: 'abcde',
-          created: new Date(2020),
-          friendIds: new Set(['a', 'b', 'c']),
-        },
-      ],
-      [
-        'dasdfa',
-        {
-          id: 'dasdfa',
-          created: new Date(2019),
-          friendIds: new Set(['b', 'c']),
-        },
-      ],
-      [
-        'hu-ha-hu',
-        {
-          id: 'hu-ha-hu',
-          created: new Date(2018),
-          friendIds: new Set(['b', 'c', 'd', 'f']),
-        },
-      ],
-      [
-        'umphrey',
-        { id: 'umphrey', created: new Date(2017), friendIds: new Set([]) },
-      ],
+      user('abcde', 2020, ['a', 'b', 'c']),
+      user('dasdfa', 2019, ['b', 'c']),
+      user('hu-ha-hu', 2018, ['b', 'c', 'd', 'f']),
+      user('umphrey', 2017, []),
     ]),
   },
-  'deep nested': (() => {
-    const data = [];
-    for (let i = 0; i < 100; i++) {
-      let nested1 = [];
-      let nested2 = [];
-      for (let j = 0; j < 10; j++) {
-        nested1[j] = {
-          createdAt: new Date(),
-          updatedAt: new Date(),
-          innerNested: {
-            createdAt: new Date(),
-            updatedAt: new Date(),
-          },
-        };
-        nested2[j] = {
-          createdAt: new Date(),
-          updatedAt: new Date(),
-          innerNested: {
-            createdAt: new Date(),
-            updatedAt: new Date(),
-          },
-        };
-      }
-      const object = {
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        nested1,
-        nested2,
-      };
-      data.push(object);
-    }
-    return data;
-  })(),
+  'deep nested': Array.from({ length: 100 }, () => ({
+    ...stamps(),
+    nested1: nested(),
+    nested2: nested(),
+  })),
 };
 
 const suite = new Benchmark.Suite('serialize & deserialize');
 
-for (const [key, instance] of Object.entries(instances)) {
-  suite.add(key, () => {
+for (const [name, instance] of Object.entries(instances)) {
+  suite.add(name, () => {
     SuperJSON.deserialize(SuperJSON.serialize(instance));
   });
 }
 
-suite.on('cycle', event => {
-  console.log('' + event.target);
-});
-
-suite.run();
+suite.on('cycle', event => console.log(String(event.target))).run();

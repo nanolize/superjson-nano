@@ -1,41 +1,38 @@
-import { TypeAnnotation } from './transformer.js';
-import { MinimisedTree, ReferentialEqualityAnnotations } from './plainer.js';
-
 export type Class = { new (...args: any[]): any };
 
-export type PrimitiveJSONValue = string | number | boolean | undefined | null;
-
-export type JSONValue = PrimitiveJSONValue | JSONArray | JSONObject;
-
-export interface JSONArray extends Array<JSONValue> {}
-
-export interface JSONObject {
-  [key: string]: JSONValue;
-}
-
-type ClassInstance = any;
-
-export type SerializableJSONValue =
-  | symbol
-  | Set<SuperJSONValue>
-  | Map<SuperJSONValue, SuperJSONValue>
+export type JSONValue =
+  | string
+  | number
+  | boolean
   | undefined
-  | bigint
-  | Date
-  | ClassInstance
-  | RegExp;
+  | null
+  | JSONValue[]
+  | { [key: string]: JSONValue };
 
-export type SuperJSONValue =
-  | JSONValue
-  | SerializableJSONValue
-  | SuperJSONArray
-  | SuperJSONObject;
+// Instances of any class are accepted, so no narrower type than `any` describes the input.
+export type SuperJSONValue = any;
 
-export interface SuperJSONArray extends Array<SuperJSONValue> {}
+export type TypeAnnotation =
+  | 'undefined'
+  | 'bigint'
+  | 'Date'
+  | 'Error'
+  | 'regexp'
+  | 'set'
+  | 'map'
+  | 'number'
+  | 'URL'
+  | ['typed-array' | 'class' | 'symbol' | 'custom', string];
 
-export interface SuperJSONObject {
-  [key: string]: SuperJSONValue;
-}
+export type Tree<T> = [T] | [T, Record<string, Tree<T>>];
+
+export type MinimisedTree<T> = Tree<T> | Record<string, Tree<T>> | undefined;
+
+// A leading array holds the paths that are identical to the root.
+export type ReferentialEqualityAnnotations =
+  | Record<string, string[]>
+  | [string[]]
+  | [string[], Record<string, string[]>];
 
 export interface SuperJSONResult {
   json: JSONValue;
