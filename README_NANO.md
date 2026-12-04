@@ -13,7 +13,7 @@
 
 A [*nanolize*](https://nanolize.github.io/nanolize-project-page/) rewrite of [`flightcontrolhq/superjson`](https://github.com/flightcontrolhq/superjson/tree/84d65e855e723f230d496e993611415d383ae9ab) at commit `84d65e85` — **31.4% fewer source tokens** (`12,064 → 8,271`, `−41.1%` code lines), keeping all **9 / 9 capabilities** and passing all **10 / 10 frozen behavior checks** and **5 / 5 installation checks**.
 
-> The original upstream README is preserved in [`README.md`](README.md). To inspect the exact rewrite diff against the upstream snapshot, run `git diff HEAD~1 HEAD`.
+> The original upstream README is preserved in [`README.md`](README.md). To inspect the exact rewrite diff against the upstream snapshot, run `git diff ad9ae4f5 b77a9117` (the upstream snapshot and the rewrite, the first two commits of this repository).
 
 ---
 
@@ -65,7 +65,7 @@ Measured across source and configuration files (excluding tests; tiktoken `cl100
 
 ### 3.2 Post-Delivery Equivalence Reference
 
-- The interactive project-page demo at [nanolize.github.io/nanolize-project-page/results/superjson/](https://nanolize.github.io/nanolize-project-page/results/superjson/) verifies **6 / 6 byte-identical** outputs (Dates/Sets/Maps/BigInt, round-trip `stringify`/`parse`, `NaN`/`URL`/`Error`, cyclic references & deduplication, custom classes/transformers, and prototype-pollution refusals) and Node benchmarks (`0.87×`–`0.99×`) against commit `84d65e85`.
+- The interactive project-page demo at [nanolize.github.io/nanolize-project-page/results/superjson/](https://nanolize.github.io/nanolize-project-page/results/superjson/) verifies **6 / 6 byte-identical** outputs (Dates/Sets/Maps/BigInt, round-trip `stringify`/`parse`, `NaN`/`URL`/`Error`, cyclic references & deduplication, custom classes/transformers, and prototype-pollution refusals) and Node benchmarks (`0.90×`–`0.98×`) against commit `84d65e85`.
 
 ---
 
@@ -130,7 +130,7 @@ npm test
 - **Consolidated modules**: `src/class-registry.ts`, `src/custom-transformer-registry.ts`, `src/double-indexed-kv.ts`, and `src/util.ts` were merged into the remaining modules (`14 → 10` code files, `1,906 → 1,123` lines).
 - **Non-functional repo files trimmed**: `.github/`, `.all-contributorsrc`, and `docs/` were removed during nanolization.
 - **Preserved documentation**: Upstream [`README.md`](README.md) is kept at the repository root with a top notice linking here (and the banner image URL pointed at commit `84d65e85`), and [`LICENSE`](LICENSE) is preserved verbatim.
-- **Inspecting exact changes**: Commit 1 (`HEAD~1`) is the unmodified upstream snapshot at `84d65e85`; Commit 2 (`HEAD`) applies the nanolized rewrite and documentation.
+- **Inspecting exact changes**: Commit 1 (`ad9ae4f5`) is the unmodified upstream snapshot at `84d65e85`; Commit 2 (`b77a9117`) applies the nanolized rewrite and documentation. Later commits change this document only.
 
 ---
 
