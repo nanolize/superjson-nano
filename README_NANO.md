@@ -4,14 +4,14 @@
 
 # superjson-nano
 
-[![nanolized by nanolize](https://img.shields.io/badge/nanolized_by-nanolize-76B900?style=flat&labelColor=050607)](https://nanolize.github.io/nanolize-project-page/)
+[![nanolized by nanolize](https://img.shields.io/badge/nanolized_by-nanolize-76B900?style=flat&labelColor=050607)](https://nvlabs.github.io/nanolize/)
 [![Upstream](https://img.shields.io/badge/upstream-flightcontrolhq%2Fsuperjson%4084d65e85-050607?style=flat&labelColor=16181B)](https://github.com/flightcontrolhq/superjson/tree/84d65e855e723f230d496e993611415d383ae9ab)
 [![Source Tokens](https://img.shields.io/badge/source_tokens-%E2%88%9231.4%25-76B900?style=flat&labelColor=050607)](#2-size--scope-breakdown)
 [![Behavior Checks](https://img.shields.io/badge/behavior_checks-10%2F10_pass-76B900?style=flat&labelColor=050607)](#3-verification--benchmarks)
 [![License](https://img.shields.io/badge/license-MIT-4C7614?style=flat&labelColor=050607)](LICENSE)
-[![Verification Demo](https://img.shields.io/badge/demo-verification_report-76B900?style=flat&labelColor=050607)](https://nanolize.github.io/nanolize-project-page/results/superjson/)
+[![Verification Demo](https://img.shields.io/badge/demo-verification_report-76B900?style=flat&labelColor=050607)](https://nvlabs.github.io/nanolize/results/superjson/)
 
-A [*nanolize*](https://nanolize.github.io/nanolize-project-page/) rewrite of [`flightcontrolhq/superjson`](https://github.com/flightcontrolhq/superjson/tree/84d65e855e723f230d496e993611415d383ae9ab) at commit `84d65e85` — **31.4% fewer source tokens** (`12,064 → 8,271`, `−41.1%` code lines), keeping all **9 / 9 capabilities** and passing all **10 / 10 frozen behavior checks** and **5 / 5 installation checks**.
+A [*nanolize*](https://nvlabs.github.io/nanolize/) rewrite of [`flightcontrolhq/superjson`](https://github.com/flightcontrolhq/superjson/tree/84d65e855e723f230d496e993611415d383ae9ab) at commit `84d65e85` — **31.4% fewer source tokens** (`12,064 → 8,271`, `−41.1%` code lines), keeping all **9 / 9 capabilities** and passing all **10 / 10 frozen behavior checks** and **5 / 5 installation checks**.
 
 > The original upstream README is preserved in [`README.md`](README.md). To inspect the exact rewrite diff against the upstream snapshot, run `git diff ad9ae4f5 b77a9117` (the upstream snapshot and the rewrite, the first two commits of this repository).
 
@@ -33,8 +33,9 @@ A [*nanolize*](https://nanolize.github.io/nanolize-project-page/) rewrite of [`f
 | **Installation Checks** | **5 / 5 passed** (TypeScript build, package exports, import) |
 | **Performance Criteria** | Not measured (`performance=off`) |
 | **Run Status** | `succeeded` (no gaps; see [Section 4](#4-verification-scope--known-gaps)) |
+| **Run Cost & Wall Time** | `$67.66` · `2h 23min` |
 | **Harness & Agent** | *nanolize* (`main@e79de5dd`, v0.8.0) · Claude Fable 5.2 (`effort=high`, `scope=all`, `unattended=on`, `pair=on`, `parallel=on`, `untested=rewrite`) · `2026-12-02` |
-| **Interactive Demo** | [nanolize.github.io/nanolize-project-page/results/superjson/](https://nanolize.github.io/nanolize-project-page/results/superjson/) |
+| **Interactive Demo** | [nvlabs.github.io/nanolize/results/superjson/](https://nvlabs.github.io/nanolize/results/superjson/) |
 
 ---
 
@@ -62,10 +63,11 @@ Measured across source and configuration files (excluding tests; tiktoken `cl100
 | **Frozen behavior checks** | **10 / 10 pass** | `99` Vitest test cases + benchmark output comparison |
 | **Installation checks** | **5 / 5 pass** | `tsc` build and ESM module imports pass cleanly |
 | **Performance criteria** | Not measured | `performance=off` for the 2026-12-02 benchmark batch |
+| **Run cost & wall time** | `$67.66` · `2h 23min` | End-to-end *nanolize* rewrite run |
 
 ### 3.2 Post-Delivery Equivalence Reference
 
-- The interactive project-page demo at [nanolize.github.io/nanolize-project-page/results/superjson/](https://nanolize.github.io/nanolize-project-page/results/superjson/) verifies **6 / 6 byte-identical** outputs (Dates/Sets/Maps/BigInt, round-trip `stringify`/`parse`, `NaN`/`URL`/`Error`, cyclic references & deduplication, custom classes/transformers, and prototype-pollution refusals) and Node benchmarks (`0.90×`–`0.98×`) against commit `84d65e85`.
+- The interactive project-page demo at [nvlabs.github.io/nanolize/results/superjson/](https://nvlabs.github.io/nanolize/results/superjson/) verifies **6 / 6 byte-identical** outputs (Dates/Sets/Maps/BigInt, round-trip `stringify`/`parse`, `NaN`/`URL`/`Error`, cyclic references & deduplication, custom classes/transformers, and prototype-pollution refusals) and Node benchmarks (`0.90×`–`0.98×`) against commit `84d65e85`.
 
 ---
 
@@ -136,9 +138,9 @@ npm test
 
 ## 7. About *nanolize*, License & Citation
 
-[*nanolize*](https://nanolize.github.io/nanolize-project-page/) rewrites a repository from scratch into a nano one — cutting code tokens while preserving selected behaviors under frozen verification.
+[*nanolize*](https://nvlabs.github.io/nanolize/) rewrites a repository from scratch into a nano one — cutting code tokens while preserving selected behaviors under frozen verification.
 
-- **Project Page**: [nanolize.github.io/nanolize-project-page/](https://nanolize.github.io/nanolize-project-page/)
+- **Project Page**: [nvlabs.github.io/nanolize/](https://nvlabs.github.io/nanolize/)
 - **Documentation**: [ggeeyyi.github.io/nanolize-docs/](https://ggeeyyi.github.io/nanolize-docs/)
 - **Organization**: [github.com/nanolize](https://github.com/nanolize)
 

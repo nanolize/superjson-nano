@@ -1,8 +1,8 @@
 > [!IMPORTANT]
-> **This repository is a [*nanolized*](https://nanolize.github.io/nanolize-project-page/) rewrite of [`flightcontrolhq/superjson`](https://github.com/flightcontrolhq/superjson/tree/84d65e855e723f230d496e993611415d383ae9ab)** (`84d65e85`).
+> **This repository is a [*nanolized*](https://nvlabs.github.io/nanolize/) rewrite of [`flightcontrolhq/superjson`](https://github.com/flightcontrolhq/superjson/tree/84d65e855e723f230d496e993611415d383ae9ab)** (`84d65e85`).
 > **−31.4% source tokens** (`12,064 → 8,271`; `1,906 → 1,123` lines, `−41.1%`) · **9 / 9 capabilities kept** (`scope=all`) · **10 / 10 frozen behavior checks pass** · **5 / 5 installation checks pass**
 >
-> 👉 **Read [`README_NANO.md`](README_NANO.md)** for full nanolization metrics, verification evidence, differences from upstream, and known gaps, or view the **[interactive verification demo](https://nanolize.github.io/nanolize-project-page/results/superjson/)**.
+> 👉 **Read [`README_NANO.md`](README_NANO.md)** for full nanolization metrics, verification evidence, differences from upstream, and known gaps, or view the **[interactive verification demo](https://nvlabs.github.io/nanolize/results/superjson/)**.
 > The original upstream README is preserved below.
 
 ---
