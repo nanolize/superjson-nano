@@ -31,7 +31,7 @@ A [*nanolize*](https://nvlabs.github.io/nanolize/) rewrite of [`flightcontrolhq/
 | **Kept Verbatim** | `0` source files carried explicitly (`src/non-deduped-cal.json` data fixture unchanged) |
 | **Behavior Checks** | **10 / 10 passed** (`99` test cases; verified against upstream Vitest suite & benchmark script) |
 | **Installation Checks** | **5 / 5 passed** (TypeScript build, package exports, import) |
-| **Performance Criteria** | Not measured (`performance=off`) |
+| **Performance Criteria** | Not measured |
 | **Run Status** | `succeeded` (no gaps; see [Section 4](#4-verification-scope--known-gaps)) |
 | **Rewrite cost and wall time** | `$67.66` · `2h 23min` |
 | **Interactive Demo** | [nvlabs.github.io/nanolize/results/superjson/](https://nvlabs.github.io/nanolize/results/superjson/) |
@@ -61,7 +61,7 @@ Measured across source and configuration files (excluding tests; tiktoken `cl100
 |---|---|---|
 | **Frozen behavior checks** | **10 / 10 pass** | `99` Vitest test cases + benchmark output comparison |
 | **Installation checks** | **5 / 5 pass** | `tsc` build and ESM module imports pass cleanly |
-| **Performance criteria** | Not measured | `performance=off` for the 2026-12-02 benchmark batch |
+| **Performance criteria** | Not measured | The rewrite checks did not measure speed. |
 
 ### 3.2 Post-Delivery Equivalence Reference
 
@@ -75,7 +75,7 @@ Measured across source and configuration files (excluding tests; tiktoken `cl100
 
 - **Run status**: `succeeded` (`0` recorded gaps; all `9 / 9` capabilities verified).
 - **Upstream skipped cases**: `2` upstream Vitest cases (`1` skipped, `1` todo) are skipped by upstream itself on both original and nano trees.
-- **No performance checks**: Run executed with `performance=off`.
+- **Performance** — The verification suite did not measure performance.
 - **Advisory size target**: Not met (`68.56%` source-only retained vs 50% advisory target; raw ratio was `98.34%` due to `src/non-deduped-cal.json`).
 
 ---
