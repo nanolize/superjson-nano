@@ -33,8 +33,7 @@ A [*nanolize*](https://nvlabs.github.io/nanolize/) rewrite of [`flightcontrolhq/
 | **Installation Checks** | **5 / 5 passed** (TypeScript build, package exports, import) |
 | **Performance Criteria** | Not measured (`performance=off`) |
 | **Run Status** | `succeeded` (no gaps; see [Section 4](#4-verification-scope--known-gaps)) |
-| **Run Cost & Wall Time** | `$67.66` · `2h 23min` |
-| **Harness & Agent** | *nanolize* (`main@e79de5dd`, v0.8.0) · Claude Fable 5.2 (`effort=high`, `scope=all`, `unattended=on`, `pair=on`, `parallel=on`, `untested=rewrite`) · `2026-12-02` |
+| **Rewrite cost and wall time** | `$67.66` · `2h 23min` |
 | **Interactive Demo** | [nvlabs.github.io/nanolize/results/superjson/](https://nvlabs.github.io/nanolize/results/superjson/) |
 
 ---
@@ -63,7 +62,6 @@ Measured across source and configuration files (excluding tests; tiktoken `cl100
 | **Frozen behavior checks** | **10 / 10 pass** | `99` Vitest test cases + benchmark output comparison |
 | **Installation checks** | **5 / 5 pass** | `tsc` build and ESM module imports pass cleanly |
 | **Performance criteria** | Not measured | `performance=off` for the 2026-12-02 benchmark batch |
-| **Run cost & wall time** | `$67.66` · `2h 23min` | End-to-end *nanolize* rewrite run |
 
 ### 3.2 Post-Delivery Equivalence Reference
 
